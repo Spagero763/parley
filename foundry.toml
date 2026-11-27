@@ -1,0 +1,24 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+solc = "0.8.28"
+evm_version = "shanghai"
+optimizer = true
+optimizer_runs = 10000
+bytecode_hash = "none"
+fs_permissions = [{ access = "read", path = "./" }]
+
+[fuzz]
+runs = 2000
+
+[invariant]
+runs = 256
+depth = 64
+fail_on_revert = false
+
+[profile.ci.fuzz]
+runs = 20000
+
+[fmt]
+line_length = 120

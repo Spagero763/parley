@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #efe6cf;
+  --stock: #f7f1e1;
+  --faint: #e2d7b9;
+  --rule: #cdbf9c;
+  --muted: #625d51;
+  --ink: #16140f;
+  --accent: #b5301a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #101214;
+    --stock: #181b1e;
+    --faint: #22262a;
+    --rule: #32373c;
+    --muted: #9a9484;
+    --ink: #e9e2cf;
+    --accent: #ef5a3c;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-stock: var(--stock);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --font-serif: var(--font-plex-serif), Georgia, serif;
+  --font-sans: var(--font-plex-sans), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --ease-feed: cubic-bezier(0.5, 0, 0.15, 1);
+}
+
+html {
+  background: var(--paper);
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero";
+}
+
+/* sprocket holes down the page edge, the one piece of ornament */
+.feed {
+  background-image: radial-gradient(circle at center, var(--rule) 0 3px, transparent 3.5px);
+  background-size: 100% 22px;
+  background-repeat: repeat-y;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
