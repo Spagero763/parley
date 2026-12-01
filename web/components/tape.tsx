@@ -29,8 +29,8 @@ function Strip({ moves, from, head }: { moves: Uint8Array; from: number; head: n
         return (
           <span
             key={i}
-            className="h-3.5 min-w-0 flex-1 border border-ink transition-opacity duration-150"
-            style={{ background: moves[round] ? "var(--ink)" : "transparent", opacity: shown ? 1 : 0.1 }}
+            className="h-4 min-w-0 flex-1 rounded-[2px] transition-opacity duration-150"
+            style={{ background: moves[round] ? "var(--defect)" : "var(--coop)", opacity: shown ? 1 : 0.12 }}
           />
         );
       })}
@@ -80,16 +80,16 @@ export function Tape({ a, b, nameA, nameB }: { a: string; b: string; nameA: stri
     <div ref={ref}>
       <div className="num flex items-end justify-between gap-4 pb-3 text-[13px]">
         <div>
-          <div className={lead > 0 && done ? "text-accent" : ""}>{nameA}</div>
-          <div className="text-[28px] leading-none">{sa[head]}</div>
+          <div className="text-muted">{nameA}</div>
+          <div className={`text-[34px] leading-none ${lead > 0 && done ? "text-defect" : ""}`}>{sa[head]}</div>
         </div>
         <div className="pb-1 text-center text-[11px] text-muted">
           round {String(Math.min(head, ROUNDS)).padStart(3, "0")} of {ROUNDS}
           <div>{lead === 0 ? "level" : `${lead > 0 ? nameA : nameB} +${Math.abs(lead)}`}</div>
         </div>
         <div className="text-right">
-          <div className={lead < 0 && done ? "text-accent" : ""}>{nameB}</div>
-          <div className="text-[28px] leading-none">{sb[head]}</div>
+          <div className="text-muted">{nameB}</div>
+          <div className={`text-[34px] leading-none ${lead < 0 && done ? "text-defect" : ""}`}>{sb[head]}</div>
         </div>
       </div>
 
@@ -110,7 +110,7 @@ export function Tape({ a, b, nameA, nameB }: { a: string; b: string; nameA: stri
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-4 text-[12px] text-muted">
         <button
           type="button"
-          className="num border border-ink px-3 py-1 text-ink hover:bg-ink hover:text-paper"
+          className="num rounded-full bg-ink px-4 py-1.5 text-paper transition-transform hover:-translate-y-px"
           onClick={() => {
             if (done) setHead(0);
             setRunning(done ? true : !running);
@@ -124,17 +124,17 @@ export function Tape({ a, b, nameA, nameB }: { a: string; b: string; nameA: stri
           max={ROUNDS}
           value={head}
           aria-label="Round"
-          className="h-1 w-48 accent-[var(--ink)]"
+          className="h-1 w-48 accent-[var(--defect)]"
           onChange={(e) => {
             setRunning(false);
             setHead(Number(e.target.value));
           }}
         />
         <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-2 border border-ink" /> cooperated
+          <span className="inline-block h-3 w-2.5 rounded-[2px] bg-coop" /> cooperated
         </span>
         <span className="flex items-center gap-2">
-          <span className="inline-block h-3 w-2 border border-ink bg-ink" /> defected
+          <span className="inline-block h-3 w-2.5 rounded-[2px] bg-defect" /> defected
         </span>
       </div>
     </div>

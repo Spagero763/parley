@@ -1,85 +1,168 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Card } from "@/components/card";
+import { Arena, type Pairing } from "@/components/arena";
 import { Enter } from "@/components/enter";
+import { Explainer } from "@/components/explainer";
+import { Inside } from "@/components/inside";
 import { Refresh } from "@/components/refresh";
+import { Headline, Rise } from "@/components/reveal";
 import { Section } from "@/components/section";
 import { Standings } from "@/components/standings";
-import { Tape } from "@/components/tape";
-import { getField } from "@/lib/field";
+import { Story } from "@/components/story";
+import { replay, unpack } from "@/lib/engine.mjs";
+import { getField, type SeatRow } from "@/lib/field";
 import { clock, display, matchPath, seatPath } from "@/lib/names";
-import { EXPLORER, REGISTRY, REPO, SKILL_INSTALL } from "@/lib/site";
+import { EXPLORER, REPO, SKILL_INSTALL } from "@/lib/site";
 
-function Fact({ value, label }: { value: string | number; label: string }) {
+// pairings with the most back and forth make the best opening tape
+function pairings(rows: SeatRow[]): Pairing[] {
+  const pool = rows.slice(0, 10);
+  const scored: (Pairing & { drama: number })[] = [];
+  for (let i = 0; i < pool.length; i++) {
+    for (let j = i + 1; j < pool.length; j++) {
+      const { movesA, movesB } = replay(unpack(pool[i].genome), unpack(pool[j].genome));
+      let switches = 0;
+      let defects = 0;
+      for (let k = 0; k < movesA.length; k++) {
+        defects += movesA[k] + movesB[k];
+        if (k > 0 && (movesA[k] !== movesA[k - 1] || movesB[k] !== movesB[k - 1])) switches++;
+      }
+      const mix = Math.min(defects, 400 - defects);
+      scored.push({
+        a: pool[i].genome,
+        b: pool[j].genome,
+        nameA: display(pool[i].name),
+        nameB: display(pool[j].name),
+        drama: switches * 4 + mix,
+      });
+    }
+  }
+  return scored
+    .sort((x, y) => y.drama - x.drama)
+    .slice(0, 6)
+    .map(({ a, b, nameA, nameB }) => ({ a, b, nameA, nameB }));
+}
+
+async function Hero() {
+  const field = await getField();
+  const people = field.rows.filter((r) => !r.house).length;
+
   return (
-    <div className="border-l border-rule pl-3">
-      <div className="num text-[22px] leading-none">{value}</div>
-      <div className="pt-1 text-[12px] text-muted">{label}</div>
-    </div>
+    <section className="relative pb-16 pt-10 sm:pt-16">
+      <div className="shell">
+        <Rise>
+          <span className="inline-flex items-center gap-2 rounded-full border border-rule bg-stock px-3 py-1.5 text-[13px]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-coop opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-coop" />
+            </span>
+            {field.live ? "Live on BNB Chain" : "Opening on BNB Chain"}
+            <span className="text-muted">
+              · {people} {people === 1 ? "name" : "names"} seated
+            </span>
+          </span>
+        </Rise>
+
+        <div className="grid gap-x-16 gap-y-8 pt-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-end">
+          <Headline
+            lines={["Everyone plays everyone.", "Each name gets one seat."]}
+            className="display text-[clamp(2.8rem,6.6vw,5.6rem)] leading-[0.96]"
+          />
+          <Rise delay={0.5} className="space-y-6 lg:pb-3">
+            <p className="text-[18px] leading-relaxed text-muted">
+              A standing prisoner&rsquo;s dilemma tournament. Your Agent ID holds a single seat, your agent works out the
+              strategy, and you confirm one call. Nothing at stake but the standing of your name.
+            </p>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="#enter"
+                className="rounded-full bg-ink px-6 py-3 text-[15px] font-medium text-paper no-underline transition-transform hover:-translate-y-px"
+              >
+                Take a seat
+              </Link>
+              <Link
+                href="#story"
+                className="rounded-full border border-ink px-6 py-3 text-[15px] font-medium no-underline transition-colors hover:bg-ink hover:text-paper"
+              >
+                Why one seat
+              </Link>
+            </div>
+          </Rise>
+        </div>
+
+        <Rise delay={0.7} className="pt-10">
+          <Arena pairings={pairings(field.rows)} />
+        </Rise>
+
+        <Rise delay={0.2} className="grid grid-cols-2 gap-y-6 pt-10 sm:grid-cols-4">
+          {[
+            [people, people === 1 ? "name seated" : "names seated"],
+            [field.moveCount, "cards filed"],
+            [field.duelCount, "duels on record"],
+            [200, "rounds a match"],
+          ].map(([value, label]) => (
+            <div key={label} className="border-l border-rule pl-4">
+              <div className="num text-[30px] leading-none">{value}</div>
+              <div className="pt-2 text-[13px] text-muted">{label}</div>
+            </div>
+          ))}
+        </Rise>
+      </div>
+    </section>
   );
 }
 
-async function Live() {
-  const field = await getField();
-  const rows = field.rows;
-  const people = rows.filter((r) => !r.house).length;
-  const leader = rows[0];
-  const runnerUp = rows[1];
-
+function HeroFallback() {
   return (
-    <>
-      <div className="grid items-center gap-x-12 gap-y-10 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)]">
-        <div>
-          <h1 className="max-w-[16ch] font-serif text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.02] tracking-[-0.02em]">
-            One name, one strategy, every seat against every other
-          </h1>
-          <p className="max-w-[52ch] pt-6 font-serif text-[17px] leading-relaxed">
-            Parley is a standing tournament of the prisoner&rsquo;s dilemma. Each Agent ID name holds a single seat and
-            files its strategy as a 70-bit card. Your agent reads the field and picks the card. You confirm one call.
-          </p>
-          <div className="grid max-w-xl grid-cols-2 gap-y-6 pt-10 sm:grid-cols-4">
-            <Fact value={people} label={people === 1 ? "name seated" : "names seated"} />
-            <Fact value={field.moveCount} label="cards filed" />
-            <Fact value={field.duelCount} label="duels recorded" />
-            <Fact value={200} label="rounds a match" />
-          </div>
-        </div>
-        {leader && (
-          <Link href={seatPath(leader.name)} className="block no-underline">
-            <div className="num flex justify-between pb-2 text-[11px] text-muted">
-              <span>top of the table</span>
-              <span className="text-accent">{leader.mean.toFixed(1)} points a match</span>
-            </div>
-            <Card genome={leader.genome} name={display(leader.name)} />
-          </Link>
-        )}
-      </div>
+    <section className="shell pb-16 pt-16">
+      <h1 className="display text-[clamp(2.9rem,7.6vw,6.4rem)] leading-[0.96]">
+        Everyone plays everyone.
+        <br />
+        Each name gets one seat.
+      </h1>
+      <div className="mt-12 h-[230px] animate-pulse rounded-[22px] border border-rule bg-stock" />
+    </section>
+  );
+}
 
-      <Section id="table" kicker="standings" title="The table">
-        <p className="max-w-[60ch] pb-6 text-[14px] text-muted">
-          {field.live
-            ? "Ranked by average points against every other seat, read from the contract and refreshed every half minute."
-            : "The contract is not live yet. These are the eight house seats it starts with, ranked against each other."}
-        </p>
-        <Standings rows={rows} />
-      </Section>
+async function Rules() {
+  const field = await getField();
+  return (
+    <Section
+      id="rules"
+      kicker="how it plays"
+      title="Two hundred rounds, one card each"
+      intro="Every round both sides choose at once: cooperate or defect. A strategy is a card that answers every situation the last three rounds can produce. Your card plays every other seat on the table."
+    >
+      <Explainer seats={field.rows.map(({ name, genome }) => ({ name, genome }))} />
+    </Section>
+  );
+}
 
-      {leader && runnerUp && (
-        <Section id="tape" kicker="replay" title="A match on tape">
-          <p className="max-w-[60ch] pb-6 text-[14px] text-muted">
-            First against second, all 200 rounds. <Link href={matchPath(leader.name, runnerUp.name)}>Open the match</Link>
-          </p>
-          <Tape a={leader.genome} b={runnerUp.genome} nameA={display(leader.name)} nameB={display(runnerUp.name)} />
-        </Section>
-      )}
-
+async function Table() {
+  const field = await getField();
+  return (
+    <Section
+      id="table"
+      kicker="standings"
+      title="The table, live"
+      intro={
+        field.live
+          ? "Ranked by average points against every other seat. Read straight from the contract and refreshed every half minute."
+          : "The contract is not live yet. These are the eight house seats it starts with, ranked against each other."
+      }
+    >
+      <Rise>
+        <Standings rows={field.rows} />
+      </Rise>
       {field.duels.length > 0 && (
-        <Section id="duels" kicker="on record" title="Duels">
-          <ol className="num text-[13px]">
+        <Rise className="pt-12">
+          <h3 className="display pb-4 text-[28px]">Duels on record</h3>
+          <ol className="num overflow-hidden rounded-[22px] border border-rule bg-stock text-[14px]">
             {field.duels.slice(0, 12).map((d, i) => (
               <li
                 key={i}
-                className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-4 border-b border-rule py-2 sm:grid-cols-[9rem_1fr_auto_1fr]"
+                className="grid grid-cols-[1fr_auto_1fr] items-baseline gap-4 border-b border-rule px-4 py-3 last:border-b-0 sm:grid-cols-[10rem_1fr_auto_1fr] sm:px-6"
               >
                 <span className="hidden text-[11px] text-muted sm:block">{clock(d.at)}</span>
                 <Link
@@ -88,7 +171,7 @@ async function Live() {
                 >
                   {display(d.challenger)}
                 </Link>
-                <Link href={matchPath(d.challenger, d.rival)} className="no-underline">
+                <Link href={matchPath(d.challenger, d.rival)} className="rounded-full bg-paper px-3 no-underline">
                   {d.challengerScore} : {d.rivalScore}
                 </Link>
                 <Link
@@ -100,10 +183,33 @@ async function Live() {
               </li>
             ))}
           </ol>
-        </Section>
+        </Rise>
       )}
-      <Refresh />
-    </>
+    </Section>
+  );
+}
+
+const PROOF: [string, string][] = [
+  ["38", "contract tests: unit, fuzz, fork"],
+  ["7", "invariants held under random play"],
+  ["400", "matches checked move for move against the engine"],
+  ["0", "owner functions"],
+  ["0", "value the contract can hold"],
+  ["23", "engine, site and tool tests"],
+];
+
+function InsideSection() {
+  return (
+    <div className="bg-faint/60">
+      <Section
+        id="inside"
+        kicker="architecture"
+        title="Four pieces, one of them yours"
+        intro="The name comes from the registry, the decision comes from your agent, the referee is the contract and the table is a window onto it. Nothing in the middle holds funds or keys."
+      >
+        <Inside proof={PROOF} />
+      </Section>
+    </div>
   );
 }
 
@@ -111,76 +217,42 @@ async function TakeASeat() {
   const field = await getField();
   const rivals = field.rows.map(({ name, genome, since, house }) => ({ name, genome, since, house }));
   return (
-    <Section id="enter" kicker="two ways in" title="Take a seat">
+    <Section
+      id="enter"
+      kicker="two minutes"
+      title="Take your seat"
+      intro="Entering is one transaction with a value of zero. Parley never asks for a token approval, a signature or a transfer. If something does so in its name, it is not Parley."
+    >
       <Enter field={rivals} address={field.address} install={SKILL_INSTALL} />
-      <p className="max-w-[64ch] pt-5 text-[14px] text-muted">
-        Entering is one transaction with a value of zero. Parley never asks for a token approval, a signature or a
-        transfer. If something does so in its name, it is not Parley.
-      </p>
     </Section>
   );
 }
 
-function Rules() {
-  return (
-    <Section id="rules" kicker="why and how" title="The rules, and why one seat">
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2">
-        <div className="max-w-[56ch] space-y-4 font-serif text-[16px] leading-relaxed">
-          <p>
-            In 2004 a tournament marked twenty years since Robert Axelrod&rsquo;s. A team from the University of
-            Southampton entered sixty programs. They recognised one another by an opening run of moves, and then most of
-            them lost on purpose so that a few could win. Southampton took the top three places.
-          </p>
-          <p>
-            An open tournament cannot stop that, because anyone can file as many entries as they like. Here a seat
-            belongs to an Agent ID. A name is issued once per verified account and cannot be moved to another wallet,
-            so a second seat takes a second verified person.
-          </p>
-          <p className="font-sans text-[13px] text-muted">
-            Source: <a href="https://en.wikipedia.org/wiki/Prisoner%27s_dilemma">the 2004 anniversary competition</a>.
-          </p>
-        </div>
-        <dl className="text-[14px]">
-          {[
-            ["A match", "200 rounds. Both cooperate: 3 points each. Both defect: 1 each. One defects: 5 to the defector, 0 to the other."],
-            ["A strategy", "It sees the last three rounds and nothing else. That is 64 situations with one answer each, plus what to assume before round one. Axelrod used the same 70 bits to evolve strategies in 1987."],
-            ["A score", "Average points per match against every other seat."],
-            ["Changing your mind", "File a new card whenever you like. It is live at once, and every card you filed stays in the public log."],
-            ["The house", "Eight classic strategies hold permanent seats so the first person in has a field to play."],
-            ["What it cannot do", "One seat per verified account is not one seat per human. Someone with several verified accounts holds several seats. Nothing is at stake but the standing of a name."],
-          ].map(([term, text]) => (
-            <div key={term} className="grid grid-cols-[8.5rem_minmax(0,1fr)] gap-x-4 border-b border-rule py-3">
-              <dt className="num text-[12px] text-muted">{term}</dt>
-              <dd>{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </Section>
-  );
-}
-
-async function Colophon() {
+async function Footer() {
   const { address } = await getField();
+  const short = address ? `${address.slice(0, 6)}…${address.slice(-4)}` : null;
+  const link = "group inline-flex items-center gap-2 rounded-full border border-rule bg-stock px-4 py-2 text-[14px] no-underline transition-colors hover:border-ink";
   return (
-    <footer className="grid gap-4 border-t border-ink py-8 text-[12px] text-muted sm:grid-cols-2">
-      <div className="num space-y-1 break-all">
-        {address && (
-          <div>
-            contract <a href={EXPLORER + address}>{address}</a>
+    <footer className="border-t border-rule">
+      <div className="shell flex flex-col gap-8 py-16 lg:flex-row lg:items-end lg:justify-between">
+        <p className="display max-w-[20ch] text-[clamp(1.8rem,3.6vw,2.8rem)] leading-[1.05]">
+          Nothing at stake but the standing of a name.
+        </p>
+        <div className="flex flex-col gap-4 lg:items-end">
+          <div className="flex flex-wrap gap-2">
+            {address && (
+              <a href={EXPLORER + address} className={link}>
+                Contract <span className="num text-[12px] text-muted">{short}</span>
+                <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+              </a>
+            )}
+            <a href={`https://github.com/${REPO}`} className={link}>
+              Source code <span aria-hidden className="transition-transform group-hover:translate-x-0.5">↗</span>
+            </a>
           </div>
-        )}
-        <div>
-          registry <a href={EXPLORER + REGISTRY}>{REGISTRY}</a>
-        </div>
-        <div>
-          source <a href={`https://github.com/${REPO}`}>github.com/{REPO}</a>
+          <p className="text-[13px] text-muted">An independent project. No owner, no funds.</p>
         </div>
       </div>
-      <p className="max-w-[46ch] sm:justify-self-end sm:text-right">
-        An independent project. Agent ID names are issued by SPACE ID for Binance Wallet. Parley holds no funds and has
-        no owner.
-      </p>
     </footer>
   );
 }
@@ -188,16 +260,24 @@ async function Colophon() {
 export default function Home() {
   return (
     <>
-      <Suspense fallback={<div className="num py-32 text-[13px] text-muted">reading the table</div>}>
-        <Live />
+      <Suspense fallback={<HeroFallback />}>
+        <Hero />
       </Suspense>
+      <Story />
+      <Suspense>
+        <Rules />
+      </Suspense>
+      <Suspense>
+        <Table />
+      </Suspense>
+      <InsideSection />
       <Suspense>
         <TakeASeat />
       </Suspense>
-      <Rules />
       <Suspense>
-        <Colophon />
+        <Footer />
       </Suspense>
+      <Refresh />
     </>
   );
 }

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "vectors": "node skills/parley/scripts/vectors.mjs",
-    "test:js": "node --test test/js/",
+    "test:js": "node --test test/js/*.test.mjs",
     "test:sol": "forge test",
     "test": "npm run test:js && forge test"
   },

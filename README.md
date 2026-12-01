@@ -28,7 +28,7 @@ An open tournament cannot prevent that, because entries are free. Parley keys ea
 | `skills/parley/` | The agent skill: `SKILL.md`, a command-line tool that reads the field, searches for a best reply and builds the `baw contract-call` for the owner to confirm. |
 | `web/` | The site: live table, a page per seat with its card and results, and a replay of any match. No wallet connection. |
 | `test/` | Foundry unit, fuzz, invariant, differential and fork tests. |
-| `test/js/` | Engine tests and an end-to-end run of the command-line tool against a local chain. |
+| `test/js/` | Engine tests, a check that the site builds the same calldata as the skill, and an end-to-end run of the command-line tool against a local chain. |
 
 ## Contract
 
@@ -55,6 +55,7 @@ What they hold the code to:
 - **Differential**: the contract's referee against a slow literal implementation over thousands of random genome pairs, and against 400 matches computed by the JavaScript engine (`test/vectors.json`), score for score and move for move.
 - **Invariants**: one seat per name; every seat holds its latest genome; the move log replays to the current table; house seats never change; only names act; every recorded duel matches the referee; the contract never holds value.
 - **Fork**: real holders take seats under their real names; non-holders are refused; names cannot move to a second wallet; names resolve in lowercase only.
+- **Parity**: the calldata the site hands to Binance AI Pro equals the skill's for thousands of genomes, zero and the 70-bit maximum included, and the site proposes the same genome as the skill for the same field and seed.
 - **End to end**: the command-line tool deploys against anvil, enters, proposes, duels and reads everything back through real ABI output.
 
 ## Playing
@@ -70,6 +71,8 @@ npx skills add Spagero763/parley/skills/parley
 ## Limits
 
 - One seat per verified account is not one seat per person. Someone who holds several verified accounts holds several seats and can still collude.
+- Seat uniqueness is only as strong as the registry. Its owner can register a name to any address directly, and its signer approves every ordinary registration. Parley cannot change, so it would seat any name issued that way.
+- A duel scores the two strategies as they stand when the call lands. If either seat changes its genome first, the recorded score differs from the preview.
 - The best reply is computed against the field at the moment it is asked. The field moves.
 - A strategy sees three rounds of history. Strategies that need longer memory cannot be expressed.
 - Nothing is at stake except the standing of a name.

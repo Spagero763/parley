@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Card, MiniCard } from "@/components/card";
 import { Section } from "@/components/section";
 import { describe, play, unpack } from "@/lib/engine.mjs";
@@ -11,16 +12,7 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
   const field = await getField();
   const seat = field.rows.find((r) => r.name === name);
 
-  if (!seat) {
-    return (
-      <div className="py-24">
-        <h1 className="font-serif text-[32px]">No seat under that name</h1>
-        <p className="pt-3 text-muted">
-          <Link href="/#table">Back to the table</Link>
-        </p>
-      </div>
-    );
-  }
+  if (!seat) notFound();
 
   const mine = unpack(seat.genome);
   const versus = field.rows
@@ -34,15 +26,15 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
 
   return (
     <>
-      <div className="grid items-end gap-x-12 gap-y-8 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
+      <div className="shell grid items-end gap-x-12 gap-y-8 pb-8 pt-12 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
         <div>
           <div className="num text-[12px] text-muted">
-            rank <span className={seat.rank === 1 ? "text-accent" : "text-ink"}>{seat.rank}</span>{" "}
+            rank <span className={seat.rank === 1 ? "rounded-full bg-you px-1.5 text-ink" : "text-ink"}>{seat.rank}</span>{" "}
             of {field.rows.length}
             {isHouse(seat.name) ? " · house seat" : seat.since ? ` · card filed ${day(seat.since)}` : ""}
           </div>
           <h1
-            className={`break-words pt-2 text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] tracking-[-0.02em] ${isHouse(seat.name) ? "font-serif" : "num"}`}
+            className={`break-words pt-2 text-[clamp(2rem,5vw,3.5rem)] leading-[1.05] tracking-[-0.02em] ${isHouse(seat.name) ? "display" : "num"}`}
           >
             {display(seat.name)}
           </h1>
@@ -67,9 +59,9 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
       </div>
 
       <Section kicker="in plain words" title="How it plays">
-        <ul className="max-w-[60ch] font-serif text-[16px] leading-relaxed">
+        <ul className="max-w-[60ch] overflow-hidden rounded-[22px] border border-rule bg-stock text-[16px] leading-relaxed">
           {describe(seat.genome).map((t) => (
-            <li key={t} className="border-b border-rule py-2 first-letter:uppercase">
+            <li key={t} className="border-b border-rule px-5 py-3 last:border-b-0 first-letter:uppercase">
               {t}
             </li>
           ))}
@@ -77,12 +69,12 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
       </Section>
 
       <Section kicker={`${versus.length} matches`} title="Against the field">
-        <ol>
+        <ol className="overflow-hidden rounded-[22px] border border-rule bg-stock">
           {versus.map((v) => (
-            <li key={v.name} className="border-b border-rule">
+            <li key={v.name} className="border-b border-rule last:border-b-0">
               <Link
                 href={matchPath(seat.name, v.name)}
-                className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem] items-center gap-x-4 py-2 no-underline transition-colors hover:bg-stock sm:grid-cols-[2rem_minmax(0,1fr)_88px_5.5rem_4rem]"
+                className="grid grid-cols-[2rem_minmax(0,1fr)_5.5rem] items-center gap-x-4 px-4 py-2.5 no-underline transition-colors hover:bg-paper sm:px-6 sm:grid-cols-[2rem_minmax(0,1fr)_88px_5.5rem_4rem]"
               >
                 <span className="num text-right text-[12px] text-muted">{v.rank}</span>
                 <span className="truncate">
@@ -107,9 +99,9 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
 
       {filed.length > 1 && (
         <Section kicker={`${filed.length} cards`} title="Cards filed">
-          <ol>
+          <ol className="overflow-hidden rounded-[22px] border border-rule bg-stock">
             {filed.map((m, i) => (
-              <li key={i} className="grid grid-cols-[9rem_88px_minmax(0,1fr)] items-center gap-x-4 border-b border-rule py-2">
+              <li key={i} className="grid grid-cols-[9rem_88px_minmax(0,1fr)] items-center gap-x-4 border-b border-rule px-4 py-2.5 last:border-b-0 sm:px-6">
                 <span className="num text-[11px] text-muted">{clock(m.at)}</span>
                 <MiniCard genome={m.genome} />
                 <span className="num truncate text-[11px] text-muted">{i === 0 ? "in the seat now" : m.genome}</span>
@@ -121,9 +113,9 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
 
       {duels.length > 0 && (
         <Section kicker="on record" title="Duels">
-          <ol className="num text-[13px]">
+          <ol className="num overflow-hidden rounded-[22px] border border-rule bg-stock text-[13px]">
             {duels.map((d, i) => (
-              <li key={i} className="grid grid-cols-[9rem_minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-rule py-2">
+              <li key={i} className="grid grid-cols-[9rem_minmax(0,1fr)_auto] items-baseline gap-x-4 border-b border-rule px-4 py-2.5 last:border-b-0 sm:px-6">
                 <span className="text-[11px] text-muted">{clock(d.at)}</span>
                 <span className="truncate">
                   {d.challenger === seat.name ? "challenged " : "challenged by "}
@@ -146,7 +138,7 @@ async function Seat({ params }: { params: Promise<{ name: string[] }> }) {
 
 export default function Page({ params }: { params: Promise<{ name: string[] }> }) {
   return (
-    <Suspense fallback={<div className="num py-32 text-[13px] text-muted">pulling the card</div>}>
+    <Suspense fallback={<div className="shell num py-32 text-[13px] text-muted">pulling the card</div>}>
       <Seat params={params} />
     </Suspense>
   );

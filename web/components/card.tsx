@@ -1,3 +1,7 @@
+"use client";
+
+import { motion, useReducedMotion } from "motion/react";
+
 const OUTCOMES = ["CC", "CD", "DC", "DD"];
 
 function bits(genome: string) {
@@ -12,8 +16,26 @@ function bits(genome: string) {
 const column = (h: number) => (h & 3) * 4 + ((h >> 2) & 3);
 const row = (h: number) => (h >> 4) & 3;
 
-export function Card({ genome, name, caption }: { genome: string; name: string; caption?: string }) {
+export function situation(h: number) {
+  const round = (k: number) => OUTCOMES[(h >> (2 * k)) & 3];
+  return [round(2), round(1), round(0)];
+}
+
+export function Card({
+  genome,
+  name,
+  caption,
+  active,
+  onActive,
+}: {
+  genome: string;
+  name: string;
+  caption?: string;
+  active?: number | null;
+  onActive?: (h: number | null) => void;
+}) {
   const { table, premise } = bits(genome);
+  const reduced = useReducedMotion();
   const W = 640;
   const H = 300;
   const left = 64;
@@ -23,22 +45,33 @@ export function Card({ genome, name, caption }: { genome: string; name: string; 
   const punched = table.reduce((n, b) => n + b, 0);
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Strategy card for ${name}: ${punched} of 64 positions defect`} className="block w-full">
-      <path d={`M26 1 H${W - 1} V${H - 1} H1 V26 Z`} fill="var(--stock)" stroke="var(--ink)" strokeWidth="1" />
-      <text x="40" y="30" className="num" fontSize="13" fill="var(--ink)">
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      role="img"
+      aria-label={`Strategy card for ${name}: ${punched} of 64 positions defect`}
+      className="block w-full"
+      onMouseLeave={() => onActive?.(null)}
+    >
+      <path
+        d={`M30 1 H${W - 15} Q${W - 1} 1 ${W - 1} 15 V${H - 15} Q${W - 1} ${H - 1} ${W - 15} ${H - 1} H15 Q1 ${H - 1} 1 ${H - 15} V30 Z`}
+        fill="var(--stock)"
+        stroke="var(--rule)"
+        strokeWidth="1.5"
+      />
+      <text x="40" y="31" fontSize="15" fill="var(--ink)" style={{ fontFamily: "var(--font-serif)" }}>
         {name}
       </text>
-      <text x={W - 20} y="30" textAnchor="end" className="num" fontSize="11" fill="var(--muted)">
+      <text x={W - 22} y="31" textAnchor="end" className="num" fontSize="10.5" fill="var(--muted)">
         {genome}
       </text>
-      <line x1="20" x2={W - 20} y1="42" y2="42" stroke="var(--rule)" />
+      <line x1="22" x2={W - 22} y1="44" y2="44" stroke="var(--rule)" />
 
       {OUTCOMES.map((o, i) => (
         <g key={o}>
-          <text x={left + i * 4 * cw + 2 * cw} y="60" textAnchor="middle" className="num" fontSize="10" fill="var(--muted)">
+          <text x={left + i * 4 * cw + 2 * cw} y="62" textAnchor="middle" className="num" fontSize="10" fill="var(--muted)">
             last round {o}
           </text>
-          {i > 0 && <line x1={left + i * 4 * cw - 3} x2={left + i * 4 * cw - 3} y1="50" y2={top + 4 * rh - 8} stroke="var(--rule)" />}
+          {i > 0 && <line x1={left + i * 4 * cw - 3} x2={left + i * 4 * cw - 3} y1="52" y2={top + 4 * rh - 8} stroke="var(--rule)" />}
         </g>
       ))}
       {OUTCOMES.map((o, r) => (
@@ -50,10 +83,27 @@ export function Card({ genome, name, caption }: { genome: string; name: string; 
       {table.map((bit, h) => {
         const x = left + column(h) * cw;
         const y = top + row(h) * rh;
-        return bit ? (
-          <rect key={h} x={x + 8} y={y + 4} width="14" height="28" fill="var(--ink)" />
-        ) : (
-          <rect key={h} x={x + 8.5} y={y + 4.5} width="13" height="27" fill="none" stroke="var(--rule)" />
+        const on = active === h;
+        return (
+          <g key={h} onMouseEnter={() => onActive?.(h)} style={{ cursor: onActive ? "pointer" : undefined }}>
+            <rect x={x + 2} y={y} width={cw - 4} height={rh - 6} fill="transparent" />
+            <motion.rect
+              x={x + 8}
+              y={y + 4}
+              width="14"
+              height="28"
+              rx="4"
+              initial={false}
+              animate={{
+                fill: bit ? "var(--defect)" : "var(--coop-soft)",
+                scale: on ? 1.25 : 1,
+              }}
+              transition={reduced ? { duration: 0 } : { duration: 0.35, delay: (column(h) + row(h)) * 0.012 }}
+              style={{ transformOrigin: `${x + 15}px ${y + 18}px` }}
+              stroke={on ? "var(--ink)" : "none"}
+              strokeWidth="1.5"
+            />
+          </g>
         );
       })}
 
@@ -68,8 +118,8 @@ export function Card({ genome, name, caption }: { genome: string; name: string; 
           </text>
         );
       })}
-      <text x={W - 20} y={H - 22} textAnchor="end" className="num" fontSize="10" fill="var(--muted)">
-        {caption ?? `${punched} of 64 punched to defect`}
+      <text x={W - 22} y={H - 22} textAnchor="end" className="num" fontSize="10" fill="var(--muted)">
+        {caption ?? `${punched} of 64 answer defect`}
       </text>
     </svg>
   );
@@ -84,11 +134,10 @@ export function MiniCard({ genome }: { genome: string }) {
           key={h}
           x={column(h) * 5 + 0.5}
           y={row(h) * 5 + 0.5}
-          width="3"
+          width="3.5"
           height="4"
-          fill={bit ? "var(--ink)" : "none"}
-          stroke={bit ? "var(--ink)" : "var(--rule)"}
-          strokeWidth="1"
+          rx="1"
+          fill={bit ? "var(--defect)" : "var(--coop-soft)"}
         />
       ))}
     </svg>

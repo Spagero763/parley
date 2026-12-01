@@ -33,13 +33,20 @@ function need(options, key) {
 }
 
 function genomeOf(text) {
+  if (!/^(\d+|0x[0-9a-f]+)$/i.test(text)) throw new Error("A genome is a whole number below 2^70.");
   const genome = BigInt(text);
   if (genome < 0n || genome > GENOME_MAX) throw new Error("A genome is a whole number below 2^70.");
   return genome;
 }
 
 const label = (name) => (name.startsWith("house/") ? name : `${name}.ai`);
-const bare = (name) => name.toLowerCase().replace(/\.ai$/, "");
+const bare = (name) =>
+  name
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .trim()
+    .toLowerCase()
+    .replace(/\.ai$/, "");
 const hex = (genome) => "0x" + genome.toString(16).padStart(18, "0");
 
 function callFor(wallet, to, inputData) {
@@ -136,8 +143,8 @@ const commands = {
         versusLeaders: versus,
       },
       unchanged: seat.seated && seat.genome === best.genome,
-      call: callFor(wallet, parley, enterData(best.genome)),
     };
+    out.call = out.unchanged ? null : callFor(wallet, parley, enterData(best.genome));
     if (options.json) return out;
     console.log(`${out.name}: proposed genome ${out.proposal.genome}`);
     console.log(`projected rank ${mine.rank} of ${projected.length}, ${out.proposal.mean} points a match`);
@@ -194,7 +201,7 @@ const commands = {
     if (!them) throw new Error(`${label(rival)} has no seat.`);
     if (them.name === seat.name) throw new Error("A seat cannot duel itself.");
     const [yours, theirs] = play(unpack(seat.genome), unpack(them.genome));
-    const out = { you: label(seat.name), rival: label(rival), yours, theirs, call: callFor(wallet, parley, duelData(rival)) };
+    const out = { you: label(seat.name), rival: label(rival), yours, theirs, call: callFor(wallet, parley, duelData(them.name)) };
     if (options.json) return out;
     console.log(`${out.you} ${yours} to ${theirs} ${out.rival}`);
     console.log(`\n${out.call.preview}`);

@@ -1,4 +1,4 @@
-import { describe, solve, standings } from "./engine.mjs";
+import { GENOME_MAX, describe, solve, standings } from "./engine.mjs";
 
 export type Rival = { name: string; genome: string; since: number; house: boolean };
 
@@ -35,16 +35,19 @@ export function propose(field: Rival[], seed: number): Proposal {
 export const ENTER_SELECTOR = "0xf77fc1e2";
 
 export function enterData(genome: string): string {
-  return ENTER_SELECTOR + BigInt(genome).toString(16).padStart(64, "0");
+  const g = BigInt(genome);
+  if (g < 0n || g > GENOME_MAX) throw new RangeError("A genome is a whole number below 2^70.");
+  return ENTER_SELECTOR + g.toString(16).padStart(64, "0");
 }
 
 export function phoneMessage(address: string, genome: string): string {
   return [
-    "Preview a contract call on BSC, binanceChainId 56.",
-    `To: ${address}`,
-    "Value: 0",
-    `Calldata: ${enterData(genome)}`,
+    `Using my Agentic Wallet on BSC (chainId 56), run the contract call below on Parley ${address}.`,
+    "Preview it for me and execute it only once I confirm. When done, send me the BscScan link.",
     "",
-    "It files my strategy card in Parley, a prisoner's dilemma table keyed to my Agent ID. Show me the preview and wait for my yes before you execute it.",
+    "Call 1: enter, files my strategy card for my Agent ID",
+    `to: ${address}`,
+    "value: 0",
+    `data: ${enterData(genome)}`,
   ].join("\n");
 }

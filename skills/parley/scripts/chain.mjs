@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { GENOME_MAX } from "./engine.mjs";
 
 export const CHAIN_ID = 56;
 export const REGISTRY = "0x60B9262456dE011F7d15a54CdD8c48bAaa8B022F";
@@ -45,7 +46,9 @@ function encodeString(text) {
 }
 
 export function enterData(genome) {
-  return "0x" + SELECTOR.enter + word(genome);
+  const g = BigInt(genome);
+  if (g < 0n || g > GENOME_MAX) throw new RangeError("A genome is a whole number below 2^70.");
+  return "0x" + SELECTOR.enter + word(g);
 }
 
 export function duelData(rival) {

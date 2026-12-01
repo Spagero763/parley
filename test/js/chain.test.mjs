@@ -128,3 +128,19 @@ test("match compares two seated names", { skip }, () => {
   const { data } = cli("match", "--a", "house/always-cooperate", "--b", "house/always-defect");
   assert.deepEqual([data.scoreA, data.scoreB], [0, 1000]);
 });
+
+test("enter refuses anything but a whole number below 2^70", { skip }, () => {
+  for (const genome of ["", " ", "1.5", "-1", "1e3", "1180591620717411303424"]) {
+    const out = cli("enter", "--address", ADA.address, "--genome", genome);
+    assert.equal(out.success, false, JSON.stringify(genome));
+    assert.match(out.error, /below 2\^70/);
+  }
+  const max = cli("enter", "--address", ADA.address, "--genome", "0x3fffffffffffffffff");
+  assert.equal(max.data.call.inputData, enterData((1n << 70n) - 1n));
+});
+
+test("rival names are matched the way the registry writes them", { skip }, () => {
+  const { data } = cli("duel", "--address", BAYO.address, "--rival", " ADA.ai ");
+  assert.equal(data.rival, "ada.ai");
+  assert.equal(data.call.inputData, duelData("ada"));
+});

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { Card } from "@/components/card";
 import { Section } from "@/components/section";
 import { Tape } from "@/components/tape";
@@ -14,24 +15,15 @@ async function Match({ params }: { params: Promise<{ pair: string[] }> }) {
   const a = cut > 0 ? find(pair.slice(0, cut)) : undefined;
   const b = cut > 0 ? find(pair.slice(cut + 1)) : undefined;
 
-  if (!a || !b || a.name === b.name) {
-    return (
-      <div className="py-24">
-        <h1 className="font-serif text-[32px]">That match is not on the table</h1>
-        <p className="pt-3 text-muted">
-          Both names need a seat. <Link href="/#table">Back to the table</Link>
-        </p>
-      </div>
-    );
-  }
+  if (!a || !b || a.name === b.name) notFound();
 
   return (
     <>
-      <div className="py-12">
+      <div className="shell pb-4 pt-12 sm:pt-16">
         <div className="num text-[12px] text-muted">
           rank {a.rank} against rank {b.rank}
         </div>
-        <h1 className="pt-2 font-serif text-[clamp(1.75rem,4.5vw,3rem)] leading-[1.08] tracking-[-0.02em]">
+        <h1 className="display pt-2 text-[clamp(2.2rem,5.5vw,4rem)] leading-[1.02]">
           <Link href={seatPath(a.name)} className="no-underline">
             {display(a.name)}
           </Link>{" "}
@@ -43,7 +35,9 @@ async function Match({ params }: { params: Promise<{ pair: string[] }> }) {
       </div>
 
       <Section kicker="200 rounds" title="The tape">
-        <Tape a={a.genome} b={b.genome} nameA={display(a.name)} nameB={display(b.name)} />
+        <div className="rounded-[22px] border border-rule bg-stock p-5 sm:p-7">
+          <Tape a={a.genome} b={b.genome} nameA={display(a.name)} nameB={display(b.name)} />
+        </div>
       </Section>
 
       <Section kicker="what each side filed" title="The cards">
@@ -62,7 +56,7 @@ async function Match({ params }: { params: Promise<{ pair: string[] }> }) {
 
 export default function Page({ params }: { params: Promise<{ pair: string[] }> }) {
   return (
-    <Suspense fallback={<div className="num py-32 text-[13px] text-muted">threading the tape</div>}>
+    <Suspense fallback={<div className="shell num py-32 text-[13px] text-muted">threading the tape</div>}>
       <Match params={params} />
     </Suspense>
   );
