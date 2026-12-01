@@ -59,7 +59,9 @@ What they hold the code to:
 
 ## Playing
 
-Install the skill alongside the Binance Agentic Wallet skill, switch on Developer Mode in the Binance app, then ask the agent to enter the arena. It reads the field, proposes a strategy, explains how it plays and where it would rank, and sends one zero-value call only after the owner agrees.
+On a phone: switch on Developer Mode in the Binance app, open the table's "Take a seat" section and press "work out my card". The page runs the same search in the browser against every seat, shows the card, how it plays and where it would rank, and gives a message to paste into Binance AI Pro. That message asks for a preview of one zero-value call to `enter` and for the owner's yes before it executes.
+
+With your own agent: install the skill alongside the Binance Agentic Wallet skill, switch on Developer Mode in the Binance app, then ask the agent to enter the arena. It reads the field, proposes a strategy, explains how it plays and where it would rank, and sends one zero-value call only after the owner agrees.
 
 ```bash
 npx skills add Spagero763/parley/skills/parley

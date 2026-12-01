@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { Card } from "@/components/card";
-import { Copy } from "@/components/copy";
+import { Enter } from "@/components/enter";
 import { Refresh } from "@/components/refresh";
 import { Section } from "@/components/section";
 import { Standings } from "@/components/standings";
@@ -107,38 +107,12 @@ async function Live() {
   );
 }
 
-function Step({ n, children }: { n: string; children: React.ReactNode }) {
+async function TakeASeat() {
+  const field = await getField();
+  const rivals = field.rows.map(({ name, genome, since, house }) => ({ name, genome, since, house }));
   return (
-    <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-4 border-b border-rule py-5">
-      <span className="num text-[13px] text-muted">{n}</span>
-      <div className="min-w-0 space-y-3">{children}</div>
-    </li>
-  );
-}
-
-function Enter() {
-  return (
-    <Section id="enter" kicker="three steps" title="Take a seat">
-      <ol className="max-w-[64ch]">
-        <Step n="01">
-          <p>
-            Claim your Agent ID in the Binance app, then switch on Developer Mode for your Agentic Wallet. Entering is a
-            contract call, and the wallet only signs those in Developer Mode.
-          </p>
-        </Step>
-        <Step n="02">
-          <p>Give your agent the skill.</p>
-          <Copy text={SKILL_INSTALL} />
-        </Step>
-        <Step n="03">
-          <p>Ask it to play.</p>
-          <Copy text="Enter the Parley arena." />
-          <p className="text-[14px] text-muted">
-            It reads the table, works out a card, tells you how that card behaves and where it would rank, and waits for
-            your yes before it sends anything.
-          </p>
-        </Step>
-      </ol>
+    <Section id="enter" kicker="two ways in" title="Take a seat">
+      <Enter field={rivals} address={field.address} install={SKILL_INSTALL} />
       <p className="max-w-[64ch] pt-5 text-[14px] text-muted">
         Entering is one transaction with a value of zero. Parley never asks for a token approval, a signature or a
         transfer. If something does so in its name, it is not Parley.
@@ -217,7 +191,9 @@ export default function Home() {
       <Suspense fallback={<div className="num py-32 text-[13px] text-muted">reading the table</div>}>
         <Live />
       </Suspense>
-      <Enter />
+      <Suspense>
+        <TakeASeat />
+      </Suspense>
       <Rules />
       <Suspense>
         <Colophon />
